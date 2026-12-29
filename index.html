@@ -5858,5 +5858,46 @@ body.dark #marksList .mark-row:not(.last-reached){border-bottom:1px solid rgba(2
 /* marks list: smaller ayah numbers */
 html body .mark-row .rownum{font-size:14px !important;font-weight:700 !important;min-width:22px !important;}
 </style>
+<script id="hold-next-fast">
+// پەنجەگرتن لەسەر «ئایەتی دواتر»: دەنگ بە بەردەوامی بە خێرایی هەڵبژێردراو دەڕوات، بە لابردنی پەنجە دەوەستێت
+(function(){
+  const b=document.getElementById('fwd1Btn');
+  if(!b) return;
+  b.style.touchAction='none'; b.style.userSelect='none'; b.style.webkitUserSelect='none';
+  let timer=null, holding=false, skipClick=false;
+  b.addEventListener('pointerdown', e=>{
+    if(e.button>0) return;
+    skipClick=false; clearTimeout(timer);
+    try{ b.setPointerCapture(e.pointerId); }catch(_){}
+    timer=setTimeout(()=>{
+      if(!player.getAttribute('src')) return;
+      holding=true; skipClick=true;
+      playbackStopMs=null; navAyah=null;          // لە کۆتایی ئایەت مەوەستە
+      const chip=speedrow.querySelector('.chip.active');
+      player.playbackRate=(chip && parseFloat(chip.dataset.r)) || 1;
+      player.play().catch(()=>{});
+    }, 350);
+  });
+  function release(){
+    clearTimeout(timer);
+    if(holding){ holding=false; player.pause(); }
+  }
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev, release));
+  window.addEventListener('blur', release);
+  b.addEventListener('contextmenu', e=>e.preventDefault());
+  // دوای پەنجەگرتن، کلیکی ئاسایی (بازدان بۆ ئایەتی دواتر) کار نەکات
+  window.addEventListener('click', e=>{
+    if(skipClick && b.contains(e.target)){ skipClick=false; e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+})();
+</script>
+<script id="ios-file-pick">
+// ئایفۆن فایلی .db (و هەندێک جار mp3) بە ڕەنگی خۆڵەمێشی دەکات بەهۆی accept ـەوە، بۆیە لەسەر iOS لایدەبەین
+(function(){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(!ios) return;
+  ['fileInput','masterDbInput'].forEach(id=>{ const el=document.getElementById(id); if(el) el.removeAttribute('accept'); });
+})();
+</script>
 </body>
 </html>
