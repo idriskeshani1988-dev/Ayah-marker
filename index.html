@@ -5868,6 +5868,7 @@ html body .mark-row .rownum{font-size:14px !important;font-weight:700 !important
 </script>
 <style id="hold-speed-css">
 #marksList, #marksList .rowbtn{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;-webkit-tap-highlight-color:transparent;}
+#marksList .rowbtn[data-act="play"]{touch-action:none;}
 #marksList input{-webkit-user-select:text !important;user-select:text !important;}
 #holdSpeed{position:absolute;left:46%;top:50%;transform:translate(-50%,-50%);min-width:36px;height:20px;min-height:0;line-height:18px;padding:0 4px;border:1px solid var(--teal);border-radius:6px;background:transparent;color:var(--teal);font-size:11.5px;font-weight:800;}
 body.dark #holdSpeed{color:var(--ink);border-color:var(--ink);}
@@ -5910,18 +5911,18 @@ body.dark #holdSpeedList button{color:#eef3f0;}
     });
     document.addEventListener('click',e=>{ if(!list.contains(e.target)) list.style.display='none'; });
   })();
-  // یەک دەستلێدان: بە خێرایی خوارەوە. ڕاگرتن: دەگەڕێتەوە 1x. دەستلێدانەوە: دیسان خێرا، لە هەمان شوێنەوە.
-  let want=null, seq=null, timer=null, btn=null, held=false, x=0, y=0;
+  // پەنجە لەسەر ▶ ڕابگرە: بە خێرایی خوارەوە. پەنجە لابەرە: 1x. دووبارە ڕایبگرە: دیسان خێرا، لە هەمان شوێنەوە.
+  let want=null, seq=null, timer=null, btn=null, fast=false, held=false, x=0, y=0;
   function chipRate(){ const c=speedrow.querySelector('.chip.active'); return (c && parseFloat(c.dataset.r))||1; }
   function setRate(r){ want=r; player.playbackRate=r; }
   function clear(){ if(want===null) return; want=null; seq=null; player.playbackRate=chipRate(); }
   ['play','playing','canplay'].forEach(ev=>player.addEventListener(ev,()=>{ if(want!==null && player.playbackRate!==want) player.playbackRate=want; }));
   player.addEventListener('pause',()=>{ if(player.paused) clear(); });
   function rowSeq(el){ const r=el.closest('.mark-row'); return r ? parseInt(r.dataset.seq) : null; }
-  function playing(n){ return want!==null && seq===n && !player.paused; }
   function end(){
     clearTimeout(timer);
     if(btn){ ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>btn.removeEventListener(ev,end)); btn=null; }
+    if(fast){ fast=false; if(want!==null) setRate(1); }
   }
   marksList.addEventListener('pointerdown', e=>{
     end(); held=false;
@@ -5933,13 +5934,14 @@ body.dark #holdSpeedList button{color:#eef3f0;}
     ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,end));
     timer=setTimeout(()=>{
       if(!player.getAttribute('src')) return;
-      held=true;
-      if(!playing(n)){ startMarkedPlayback(mark); seq=n; }
-      setRate(1);
-    }, 350);
+      held=true; fast=true;
+      // ئەگەر هەمان ئایەت لێدەدرێت، لە سەرەتاوە دەست پێ مەکەوە
+      if(!(seq===n && !player.paused)){ startMarkedPlayback(mark); seq=n; }
+      setRate(HOLD_RATE);
+    }, 250);
   });
   marksList.addEventListener('pointermove', e=>{
-    if(btn && Math.max(Math.abs(e.clientX-x), Math.abs(e.clientY-y))>10) end();   // سکڕۆڵکردنە
+    if(btn && !fast && Math.max(Math.abs(e.clientX-x), Math.abs(e.clientY-y))>10) end();   // سکڕۆڵکردنە
   });
   ['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,end));
   window.addEventListener('click', e=>{
@@ -5947,10 +5949,10 @@ body.dark #holdSpeedList button{color:#eef3f0;}
     const el=t.closest && t.closest('.rowbtn[data-act="play"]');
     if(!el){ if(!(t.closest && t.closest('#holdSpeed,#holdSpeedList'))) clear(); return; }
     if(held){ held=false; e.stopImmediatePropagation(); e.preventDefault(); return; }
+    // دەستلێدانی خێرا: وەک پێشوو ئایەتەکە لێدەدات؛ تەنها ژمارەی ئایەتەکە لەبیر دەگیرێت
     const n=rowSeq(el);
-    if(playing(n) && want!==HOLD_RATE){ e.stopImmediatePropagation(); setRate(HOLD_RATE); return; }
-    // دوای ئەوەی دوگمەکە ئایەتەکەی دەستپێکرد، خێراییەکە دادەنرێت
-    setTimeout(()=>{ if(player.getAttribute('src')){ seq=n; setRate(HOLD_RATE); } },0);
+    clear();
+    setTimeout(()=>{ if(player.getAttribute('src')){ seq=n; want=player.playbackRate; } },0);
   }, true);
 })();
 </script>
