@@ -3333,12 +3333,14 @@ loadMasterBtn.addEventListener('click', async ()=>{
     try{ handled = await window.__pickDbFromFolder(); }catch(_){ handled = false; }
     if(handled) return;
   }
+  if(window.__pickSavedDb){ try{ if(await window.__pickSavedDb()) return; }catch(_){} }
   masterDbInput.click();
 });
 masterDbInput.addEventListener('change', ()=>{
   const file = masterDbInput.files[0];
   if(!file) return;
   loadMasterFile(file);
+  if(window.__saveDbCopy) window.__saveDbCopy(file);
   masterDbInput.value = '';
 });
 function loadMasterFile(file){
@@ -5955,6 +5957,64 @@ body.dark #holdSpeedList button{color:#eef3f0;}
     setTimeout(()=>{ if(player.getAttribute('src')){ seq=n; want=player.playbackRate; } },0);
   }, true);
 })();
+</script>
+<script id="saved-db-list">
+// لیستی داتابەیسەکان: تەنها .db، نوێترین لە سەرەوە (کۆپییەک لە ناو ئەپەکە هەڵدەگیرێت)
+(function(){
+  const T={ku:['داتابەیسەکان','📂 فایلێکی تر لە مۆبایل','داخستن'],en:['Databases','📂 Another file from phone','Cancel'],ar:['قواعد البيانات','📂 ملف آخر من الهاتف','إلغاء']};
+  function store(mode){
+    return new Promise((res,rej)=>{
+      const q=indexedDB.open('recent_dbs',1);
+      q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'name'});
+      q.onsuccess=()=>res(q.result.transaction('f',mode).objectStore('f'));
+      q.onerror=()=>rej(q.error);
+    });
+  }
+  async function all(){
+    const st=await store('readonly');
+    return new Promise((res,rej)=>{ const q=st.getAll(); q.onsuccess=()=>res(q.result.sort((a,b)=>b.at-a.at)); q.onerror=()=>rej(q.error); });
+  }
+  window.__saveDbCopy=async function(file){
+    try{
+      const buf=await file.arrayBuffer();
+      if(String.fromCharCode.apply(null,new Uint8Array(buf,0,15))!=='SQLite format 3') return;
+      (await store('readwrite')).put({name:file.name,at:Date.now(),buf});
+      for(const old of (await all()).slice(8)) (await store('readwrite')).delete(old.name);
+    }catch(_){}
+  };
+  window.__pickSavedDb=async function(){
+    const files=await all(); if(!files.length) return false;
+    const x=T[typeof currentLang==='string'?currentLang:'ku']||T.ku;
+    document.getElementById('settingsMenu').classList.remove('open');
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.55);padding:60px 18px 18px;box-sizing:border-box;';
+    const box=document.createElement('div');
+    box.style.cssText='max-width:420px;margin:0 auto;max-height:100%;overflow-y:auto;border-radius:16px;padding:14px;background:#202d3d;color:#fff;display:flex;flex-direction:column;gap:8px;';
+    const h=document.createElement('b'); h.textContent=x[0]; box.appendChild(h);
+    function add(text,fn){
+      const b=document.createElement('button'); b.type='button'; b.textContent=text; b.dir=fn && text.indexOf('\n')>0 ? 'ltr' : 'auto';
+      b.style.cssText='font:inherit;font-size:15px;padding:11px;border-radius:10px;border:1px solid #b8d8c5;background:transparent;color:#fff;white-space:pre-line;flex:0 0 auto;';
+      b.onclick=e=>{ e.stopPropagation(); ov.remove(); if(fn) fn(); };
+      box.appendChild(b);
+    }
+    files.forEach(f=>{
+      const d=new Date(f.at), two=n=>String(n).padStart(2,'0');
+      add(f.name+'\n'+d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'  '+two(d.getHours())+':'+two(d.getMinutes()),
+        ()=>{ const file=new File([f.buf],f.name); loadMasterFile(file); window.__saveDbCopy(file); });
+    });
+    add(x[1],()=>masterDbInput.click());
+    add(x[2]);
+    ov.appendChild(box); ov.addEventListener('click',e=>e.stopPropagation()); document.body.appendChild(ov);
+    return true;
+  };
+})();
+</script>
+<style id="no-text-select">
+body, body *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;}
+input, textarea{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important;}
+</style>
+<script>
+document.addEventListener('contextmenu',e=>{ if(!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); });
 </script>
 </body>
 </html>
