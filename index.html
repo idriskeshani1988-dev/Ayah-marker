@@ -5858,45 +5858,100 @@ body.dark #marksList .mark-row:not(.last-reached){border-bottom:1px solid rgba(2
 /* marks list: smaller ayah numbers */
 html body .mark-row .rownum{font-size:14px !important;font-weight:700 !important;min-width:22px !important;}
 </style>
-<script id="hold-next-fast">
-// پەنجەگرتن لەسەر «ئایەتی دواتر»: دەنگ بە بەردەوامی بە خێرایی هەڵبژێردراو دەڕوات، بە لابردنی پەنجە دەوەستێت
-(function(){
-  const b=document.getElementById('fwd1Btn');
-  if(!b) return;
-  b.style.touchAction='none'; b.style.userSelect='none'; b.style.webkitUserSelect='none';
-  let timer=null, holding=false, skipClick=false;
-  b.addEventListener('pointerdown', e=>{
-    if(e.button>0) return;
-    skipClick=false; clearTimeout(timer);
-    try{ b.setPointerCapture(e.pointerId); }catch(_){}
-    timer=setTimeout(()=>{
-      if(!player.getAttribute('src')) return;
-      holding=true; skipClick=true;
-      playbackStopMs=null; navAyah=null;          // لە کۆتایی ئایەت مەوەستە
-      const chip=speedrow.querySelector('.chip.active');
-      player.playbackRate=(chip && parseFloat(chip.dataset.r)) || 1;
-      player.play().catch(()=>{});
-    }, 350);
-  });
-  function release(){
-    clearTimeout(timer);
-    if(holding){ holding=false; player.pause(); }
-  }
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev, release));
-  window.addEventListener('blur', release);
-  b.addEventListener('contextmenu', e=>e.preventDefault());
-  // دوای پەنجەگرتن، کلیکی ئاسایی (بازدان بۆ ئایەتی دواتر) کار نەکات
-  window.addEventListener('click', e=>{
-    if(skipClick && b.contains(e.target)){ skipClick=false; e.stopImmediatePropagation(); e.preventDefault(); }
-  }, true);
-})();
-</script>
 <script id="ios-file-pick">
 // ئایفۆن فایلی .db (و هەندێک جار mp3) بە ڕەنگی خۆڵەمێشی دەکات بەهۆی accept ـەوە، بۆیە لەسەر iOS لایدەبەین
 (function(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   if(!ios) return;
   ['fileInput','masterDbInput'].forEach(id=>{ const el=document.getElementById(id); if(el) el.removeAttribute('accept'); });
+})();
+</script>
+<style id="hold-speed-css">
+#marksList, #marksList .rowbtn{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;-webkit-tap-highlight-color:transparent;}
+#marksList input{-webkit-user-select:text !important;user-select:text !important;}
+#holdSpeed{position:absolute;left:46%;top:50%;transform:translate(-50%,-50%);min-width:36px;height:20px;min-height:0;line-height:18px;padding:0 4px;border:1px solid var(--teal);border-radius:6px;background:transparent;color:var(--teal);font-size:11.5px;font-weight:800;}
+body.dark #holdSpeed{color:var(--ink);border-color:var(--ink);}
+#holdSpeedList{display:none;position:fixed;z-index:90;padding:3px;border:1.5px solid #000;border-radius:10px;background:var(--paper);box-shadow:0 6px 16px rgba(0,0,0,.35);}
+#holdSpeedList button{display:block;width:60px;height:30px;border:0;border-radius:7px;background:transparent;color:#000;font-size:13px;font-weight:700;}
+body.dark #holdSpeedList{background:var(--paper-dim);border-color:var(--ink);}
+body.dark #holdSpeedList button{color:#eef3f0;}
+#holdSpeedList button.sel,body.dark #holdSpeedList button.sel{background:#30465e !important;color:#fff;}
+</style>
+<script id="hold-row-fast">
+// پەنجەگرتن لەسەر ▶ ی ڕیزێک: تەنها ئەو ئایەتە بە خێرایی HOLD_RATE لێدەدات (پەیوەندی بە دوگمەی خێرایی سەرەوە نییە)
+(function(){
+  let HOLD_RATE=2;              // لە دوگمەی خێرایی خوارەوە هەڵدەبژێردرێت
+  // دوگمەی خێرایی خوارەوە (سەربەخۆیە لە دوگمەی سەرەوە، هەڵدەگیرێت)
+  (function(){
+    const row=document.getElementById('showAllBtn').closest('.section-title-row');
+    if(!row) return;
+    try{ HOLD_RATE=parseFloat(localStorage.getItem('app_hold_speed'))||2; }catch(_){}
+    const b=document.createElement('button'), list=document.createElement('div');
+    b.type='button'; b.id='holdSpeed'; b.textContent=HOLD_RATE+'x';
+    list.id='holdSpeedList';
+    [1,1.25,1.5,2,2.5,3].forEach(r=>{
+      const o=document.createElement('button'); o.type='button'; o.textContent=r+'x';
+      if(r===HOLD_RATE) o.className='sel';
+      o.addEventListener('click',()=>{
+        HOLD_RATE=r; b.textContent=r+'x'; list.style.display='none';
+        [...list.children].forEach(c=>c.classList.toggle('sel',c===o));
+        try{ localStorage.setItem('app_hold_speed',r); }catch(_){}
+      });
+      list.appendChild(o);
+    });
+    row.style.position='relative'; row.appendChild(b); document.body.appendChild(list);
+    b.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(list.style.display==='block'){ list.style.display='none'; return; }
+      list.style.display='block';
+      const q=b.getBoundingClientRect();
+      list.style.left=(q.left+q.width/2-list.offsetWidth/2)+'px';
+      list.style.top=Math.max(4,q.top-list.offsetHeight-4)+'px';   // بۆ سەرەوە دەکرێتەوە
+    });
+    document.addEventListener('click',e=>{ if(!list.contains(e.target)) list.style.display='none'; });
+  })();
+  // یەک دەستلێدان: بە خێرایی خوارەوە. ڕاگرتن: دەگەڕێتەوە 1x. دەستلێدانەوە: دیسان خێرا، لە هەمان شوێنەوە.
+  let want=null, seq=null, timer=null, btn=null, held=false, x=0, y=0;
+  function chipRate(){ const c=speedrow.querySelector('.chip.active'); return (c && parseFloat(c.dataset.r))||1; }
+  function setRate(r){ want=r; player.playbackRate=r; }
+  function clear(){ if(want===null) return; want=null; seq=null; player.playbackRate=chipRate(); }
+  ['play','playing','canplay'].forEach(ev=>player.addEventListener(ev,()=>{ if(want!==null && player.playbackRate!==want) player.playbackRate=want; }));
+  player.addEventListener('pause',()=>{ if(player.paused) clear(); });
+  function rowSeq(el){ const r=el.closest('.mark-row'); return r ? parseInt(r.dataset.seq) : null; }
+  function playing(n){ return want!==null && seq===n && !player.paused; }
+  function end(){
+    clearTimeout(timer);
+    if(btn){ ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>btn.removeEventListener(ev,end)); btn=null; }
+  }
+  marksList.addEventListener('pointerdown', e=>{
+    end(); held=false;
+    const el=e.target.closest('.rowbtn[data-act="play"]');
+    if(!el) return;
+    const n=rowSeq(el), mark=marks.find(m=>m.seq===n);
+    if(!mark || mark.isTotal) return;
+    btn=el; x=e.clientX; y=e.clientY;
+    ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,end));
+    timer=setTimeout(()=>{
+      if(!player.getAttribute('src')) return;
+      held=true;
+      if(!playing(n)){ startMarkedPlayback(mark); seq=n; }
+      setRate(1);
+    }, 350);
+  });
+  marksList.addEventListener('pointermove', e=>{
+    if(btn && Math.max(Math.abs(e.clientX-x), Math.abs(e.clientY-y))>10) end();   // سکڕۆڵکردنە
+  });
+  ['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,end));
+  window.addEventListener('click', e=>{
+    const t=e.target;
+    const el=t.closest && t.closest('.rowbtn[data-act="play"]');
+    if(!el){ if(!(t.closest && t.closest('#holdSpeed,#holdSpeedList'))) clear(); return; }
+    if(held){ held=false; e.stopImmediatePropagation(); e.preventDefault(); return; }
+    const n=rowSeq(el);
+    if(playing(n) && want!==HOLD_RATE){ e.stopImmediatePropagation(); setRate(HOLD_RATE); return; }
+    // دوای ئەوەی دوگمەکە ئایەتەکەی دەستپێکرد، خێراییەکە دادەنرێت
+    setTimeout(()=>{ if(player.getAttribute('src')){ seq=n; setRate(HOLD_RATE); } },0);
+  }, true);
 })();
 </script>
 </body>
