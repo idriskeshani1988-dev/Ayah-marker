@@ -1776,7 +1776,7 @@ body .settingsMenu #exportDb::after, body .settingsMenu #loadMasterBtn::after{
 
   <div class="card">
     <div class="section-title-row">
-      <span id="showAllLabel" style="display:none;">پیشاندانی هەموو</span>
+      <span id="showAllLabel" style="display:none;">پیشاندانی کاتی هەموو ئایەتەکان</span>
       <button id="showAllBtn" class="resetSmallBtn" style="display:none;border-color:var(--teal);color:var(--teal);">▼</button>
       <span id="stepWrap"><input id="stepMsInput" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" maxlength="4" value="50" aria-label="ms (1–1000)" title="ms (1–1000)"></span>
       <button type="button" id="markMoreBtn" aria-label="⋮" aria-haspopup="true">⋮</button>
@@ -1849,7 +1849,7 @@ const TRANSLATIONS = {
     
     marksListTitle:"لیستی نیشانەکراوەکان", addTotal:"+ زیادکردنی کۆتایی سورە (999)",
     emptyMsg:"هێشتا هیچ ئایەتێک دیاری نەکراوە",
-    showAll:"پیشاندانی هەموو", hideAll:"شاردنەوە",
+    showAll:"پیشاندانی کاتی هەموو ئایەتەکان", hideAll:"شاردنەوە",
     
     
     clearSuraBtn:"سڕینەوەی لیستی نیشانەکراوەکان تەنها بۆ ئەم سورەتە", clearAllBtn:"سڕینەوەی لیستی نیشانەکراوەکان بۆ هەموو سورەتەکان", 
@@ -1873,7 +1873,7 @@ const TRANSLATIONS = {
     
     marksListTitle:"Marked List", addTotal:"+ Add End of Surah (999)",
     emptyMsg:"No ayah marked yet",
-    showAll:"Show all", hideAll:"Hide",
+    showAll:"Show all ayah times", hideAll:"Hide",
     
     
     clearSuraBtn:"Delete marked list for this surah", clearAllBtn:"Delete marked lists for all surahs", 
@@ -1897,7 +1897,7 @@ const TRANSLATIONS = {
     
     marksListTitle:"قائمة العلامات", addTotal:"+ إضافة نهاية السورة (999)",
     emptyMsg:"لم يتم تحديد أي آية بعد",
-    showAll:"عرض الكل", hideAll:"إخفاء",
+    showAll:"عرض أوقات كل الآيات", hideAll:"إخفاء",
     
     
     clearSuraBtn:"حذف قائمة العلامات لهذه السورة فقط", clearAllBtn:"حذف قوائم العلامات لجميع السور", 
@@ -1925,7 +1925,7 @@ function t(key){ return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][
 function applyLanguage(lang){
   currentLang = TRANSLATIONS[lang] ? lang : 'ku';
   document.documentElement.lang = currentLang;
-  document.documentElement.dir = 'rtl';
+  document.documentElement.dir = currentLang==='en' ? 'ltr' : 'rtl';
   document.querySelectorAll('[data-i18n]').forEach(el=>{
     const key = el.getAttribute('data-i18n');
     el.textContent = t(key);
@@ -3360,6 +3360,7 @@ function loadMasterFile(file){
       setClearedSet(new Set());
       importMasterIntoSavedMarks();
       loadSuraFromMaster(parseInt(suraSelect.value));
+      if(window.__miniNote) window.__miniNote('load');
     }catch(err){
       appAlert(t('errReadDb') + (err && err.message ? err.message : err) + '\n' + t('errReadDbHint'));
     }
@@ -3378,6 +3379,7 @@ async function exportAllSurahs(){
     if(folderPath){ appAlert(savedFolderMsg(folderPath)); return; }
   }
   await saveBlob(blob, AUTO_DB_NAME);
+  if(!IS_NATIVE && window.__miniNote) window.__miniNote('save');
 }
 exportMasterBtn.addEventListener('click', async ()=>{
   try{ await exportAllSurahs(); }
@@ -4593,7 +4595,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http') && !(win
   });
   menu.addEventListener('click',()=>setTimeout(close,0));
   document.addEventListener('click',close);
-  window.addEventListener('resize',close);
+  window.addEventListener('resize',()=>{ if(!menu.contains(document.activeElement) || document.activeElement.tagName!=='INPUT') close(); });   // کیبۆرد مینیوەکە دانەخات
 })();
 
 // ---- "show all": plain text on the right, arrow button in the centre ----
@@ -5099,7 +5101,7 @@ function snapStarts(starts, sil, win, found){
   Object.assign(TRANSLATIONS.ku,{groqTotal24L:"⏱ کاتی گشتی: {n} خولەک",groqRem24L:"کاتی ماوە: {n} خولەک"});
   Object.assign(TRANSLATIONS.en,{groqTotal24L:"⏱ Total time: {n} min",groqRem24L:"Time left: {n} min"});
   Object.assign(TRANSLATIONS.ar,{groqTotal24L:"⏱ الوقت الكلي: {n} دقيقة",groqRem24L:"الوقت المتبقي: {n} دقيقة"});
-  Object.assign(TRANSLATIONS.ku,{groqAfterL:"⏱ کاتی ماوە: ≈ {d} خولەک لە ٤٨٠"});
+  Object.assign(TRANSLATIONS.ku,{groqAfterL:"⏱ کاتی ماوە: ≈ {d} خولەک لە 480"});
   Object.assign(TRANSLATIONS.en,{groqAfterL:"⏱ Time left: ≈ {d} of 480 min"});
   Object.assign(TRANSLATIONS.ar,{groqAfterL:"⏱ الوقت المتبقي: ≈ {d} من 480 دقيقة"});
   Object.assign(TRANSLATIONS.ku,{minUnit:"خولەک",onlineWaitWhy:"⏳ Groq ڕایگەیاند سنوور پڕ بووە:\n{why}\nچاوەڕوانی {s} چرکە...",groqLim_RPM:"ژمارەی داواکاری لە خولەکێکدا (RPM)",groqLim_RPD:"ژمارەی داواکاری لە ڕۆژێکدا (RPD)",groqLim_ASH:"دەنگی نێردراو لە کاتژمێرێکدا (ASH)",groqLim_ASD:"دەنگی نێردراو لە ڕۆژێکدا (ASD)",groqLim_TPM:"تۆکن لە خولەکێکدا (TPM)",groqLim_TPD:"تۆکن لە ڕۆژێکدا (TPD)",groqLimNums:"Groq دەڵێت: بەکارهاتوو {used} لە {lim}",groqLimReq:"داواکراو {n}"});
@@ -5871,7 +5873,6 @@ html body .mark-row .rownum{font-size:14px !important;font-weight:700 !important
 <style id="hold-speed-css">
 #marksList, #marksList .rowbtn{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;-webkit-tap-highlight-color:transparent;}
 #marksList .rowbtn[data-act="play"]{touch-action:none;}
-#marksList input{-webkit-user-select:text !important;user-select:text !important;}
 #holdSpeed{position:absolute;left:46%;top:50%;transform:translate(-50%,-50%);min-width:36px;height:20px;min-height:0;line-height:18px;padding:0 4px;border:1px solid var(--teal);border-radius:6px;background:transparent;color:var(--teal);font-size:11.5px;font-weight:800;}
 body.dark #holdSpeed{color:var(--ink);border-color:var(--ink);}
 #holdSpeedList{display:none;position:fixed;z-index:90;padding:3px;border:1.5px solid #000;border-radius:10px;background:var(--paper);box-shadow:0 6px 16px rgba(0,0,0,.35);}
@@ -6011,10 +6012,122 @@ body.dark #holdSpeedList button{color:#eef3f0;}
 </script>
 <style id="no-text-select">
 body, body *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;}
-input, textarea{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important;}
+input[type="password"], textarea{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important;}
 </style>
 <script>
-document.addEventListener('contextmenu',e=>{ if(!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>{ if(!e.target.closest || !e.target.closest('input[type="password"],textarea')) e.preventDefault(); });
+// هەڵبژاردنی نووسین تەنها لە خانەی کلیل ڕێگەپێدراوە
+document.addEventListener('selectstart',e=>{ const el=e.target.nodeType===1?e.target:e.target.parentElement; if(!el || !el.closest('input[type="password"],textarea')) e.preventDefault(); });
 </script>
+<style id="mini-note-css">
+#miniNote{display:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);z-index:2147483400;max-width:85vw;padding:12px 18px;border-radius:12px;border:1.5px solid #b8d8c5;background:#202d3d;color:#fff;font-weight:700;font-size:15px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4);}
+#holdRow{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px;direction:ltr;}
+#markMoreMenu #stepWrap{margin:0 !important;position:relative;display:inline-flex;flex:0 0 auto;}
+#markMoreMenu #stepWrap #stepMsInput{width:110px !important;height:30px !important;margin:0 !important;box-sizing:border-box !important;padding:0 28px !important;font-size:15px !important;text-align:center;border:1px solid currentColor !important;border-radius:9px;background:transparent;color:inherit;}
+#markMoreMenu #holdRow #holdSpeed{position:static;transform:none;width:60px !important;flex:0 0 auto;justify-content:center;height:30px;line-height:28px;min-width:44px;font-size:13px;color:inherit;border-color:currentColor;}
+#holdSpeedList{z-index:9600 !important;}
+</style>
+<script id="mini-note-js">
+(function(){
+  // بۆکسی بچووک: هەڵگیرا / بارکرا
+  const T={ku:{save:'داتابەیسەکە هەڵگیرا ✅',load:'داتابەیسەکە بارکرا ✅'},en:{save:'Database saved ✅',load:'Database loaded ✅'},ar:{save:'تم حفظ قاعدة البيانات ✅',load:'تم تحميل قاعدة البيانات ✅'}};
+  const n=document.createElement('div'); n.id='miniNote'; document.body.appendChild(n);
+  let timer;
+  window.__miniNote=k=>{
+    n.textContent=(T[typeof currentLang==='string'?currentLang:'ku']||T.ku)[k];
+    n.style.display='block'; clearTimeout(timer); timer=setTimeout(()=>{n.style.display='none';},4000);
+  };
+  // دەستلێدان لە هەر بۆکسێکی سەرەوە دەیشارێتەوە
+  document.addEventListener('click',e=>{
+    const b=e.target.closest && e.target.closest('#autoProg,#miniNote');
+    if(b){ e.stopPropagation(); b.style.display='none'; }
+  },true);
+  // − 25 + و دوگمەی خێرایی دەچنە ناو مینیوی ⋮
+  const menu=document.getElementById('markMoreMenu'), wrap=document.getElementById('stepWrap'), sp=document.getElementById('holdSpeed');
+  if(menu && wrap){
+    const row=document.createElement('div'); row.id='holdRow';
+    row.appendChild(wrap); if(sp) row.appendChild(sp);
+    menu.insertBefore(row,menu.firstChild);
+    row.addEventListener('click',e=>e.stopPropagation());          // مینیوەکە دامەخە
+    const list=document.getElementById('holdSpeedList');
+    if(list) list.addEventListener('click',e=>e.stopPropagation());
+  }
+})();
+</script>
+<style id="labels-and-bulkrow-css">
+#holdRow{flex-direction:column;align-items:stretch !important;gap:8px !important;direction:rtl !important;}
+#holdRow .hline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;}
+#holdRow .hline>#stepWrap,#holdRow .hline>#holdSpeed{direction:ltr;}
+body .settingsMenu #bulkBox .bulkOne{display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:6px !important;margin:6px 0;}
+body .settingsMenu #bulkBox .bulkOne label{flex:1 1 auto;white-space:nowrap;}
+body .settingsMenu #bulkBox .bulkOne #bulkMs{flex:0 0 74px !important;width:74px !important;min-width:0 !important;height:40px !important;margin:0 !important;box-sizing:border-box;}
+body .settingsMenu #bulkBox .bulkOne #bulkPlus,body .settingsMenu #bulkBox .bulkOne #bulkMinus{flex:0 0 46px !important;width:46px !important;min-width:0 !important;height:40px !important;min-height:0 !important;margin:0 !important;padding:0 !important;font-size:0 !important;display:flex !important;align-items:center;justify-content:center;}
+body .settingsMenu #bulkBox .bulkOne #bulkPlus::before{content:'+';font-size:24px;font-weight:700;}
+body .settingsMenu #bulkBox .bulkOne #bulkMinus::before{content:'\2212';font-size:24px;font-weight:700;}
+</style>
+<script id="labels-and-bulkrow-js">
+(function(){
+  // نووسین لە تەنیشت دوو دوگمەکەی مینیوی ⋮
+  const T={ku:['بڕی + و − (ms)','خێرایی لێدانی ئایەتی دیاریکراو ▶\uFE0E'],en:['+ / − step (ms)','Speed while holding ▶\uFE0E'],ar:['مقدار + و − (ms)','السرعة عند الضغط المطوّل على ▶\uFE0E']};
+  const row=document.getElementById('holdRow');
+  if(row){
+    const labels=[];
+    ['stepWrap','holdSpeed'].forEach(id=>{
+      const el=document.getElementById(id); if(!el) return;
+      const line=document.createElement('div'), t=document.createElement('span');
+      line.className='hline'; line.append(t,el); row.appendChild(line); labels.push(t);
+    });
+    const set=()=>{ const x=T[typeof currentLang==='string'?currentLang:'ku']||T.ku; labels.forEach((l,i)=>l.textContent=x[i]); };
+    set(); document.getElementById('markMoreBtn').addEventListener('click',set,true);
+  }
+  // بڕی کات، خانەی ژمارە، + و − لە یەک ڕیزدا
+  const ms=document.getElementById('bulkMs'), plus=document.getElementById('bulkPlus'), minus=document.getElementById('bulkMinus');
+  if(ms && plus && minus){
+    const line=ms.parentElement, old=plus.parentElement;
+    line.classList.add('bulkOne'); line.append(plus,ms,minus);   // خانەی ژمارە لە نێوان + و −
+    if(old && !old.children.length) old.remove();
+  }
+})();
+</script>
+<style id="showall-and-menu-look">
+body .section-title-row #showAllLabel{position:static !important;transform:none !important;margin:0 !important;margin-inline:6px auto !important;text-align:start;}
+body #markMoreMenu#markMoreMenu > button{border:none !important;border-width:0 !important;box-shadow:none !important;background:transparent !important;justify-content:flex-start !important;direction:rtl;gap:10px !important;padding:6px 4px !important;text-align:right;}
+body #markMoreMenu#markMoreMenu > button::before{content:none !important;}
+body #markMoreMenu#markMoreMenu > button::after{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:26px;border:1px solid currentColor;border-radius:7px;font-size:13px;line-height:1;}
+body #markMoreMenu#markMoreMenu > #clearSuraBtn::after,body #markMoreMenu#markMoreMenu > #clearAllBtn::after{content:"\1F5D1";}
+body #markMoreMenu#markMoreMenu > #restoreSuraBtn::after,body #markMoreMenu#markMoreMenu > #restoreAllBtn::after{content:"\21A9\FE0E";font-size:15px;font-weight:700;}
+body #markMoreMenu:dir(ltr) > button{direction:ltr;}
+</style>
+<style id="menu-icons-left">
+/* دەستلێدانی نووسین هیچ جووڵە و ڕووناکییەک نیشان نەدات */
+body #markMoreMenu#markMoreMenu#markMoreMenu > button, body #markMoreMenu#markMoreMenu#markMoreMenu > button:active{scale:none !important;transform:none !important;filter:none !important;transition:none !important;-webkit-tap-highlight-color:transparent !important;outline:none !important;}
+body #markMoreMenu#markMoreMenu > button.icon-press::after{opacity:.45;}
+body #markMoreMenu#markMoreMenu > button{justify-content:space-between !important;padding-left:2px !important;cursor:default;}
+body #markMoreMenu#markMoreMenu > button:active{filter:none !important;}
+</style>
+<script id="menu-icon-only">
+// لە مینیوی ⋮ تەنها هێماکە کار دەکات، دەستلێدان لە نووسینەکە هیچ ناکات
+window.addEventListener('click',e=>{
+  const b=e.target.closest && e.target.closest('#markMoreMenu > button');
+  const r=b && b.getBoundingClientRect(), ltr=document.documentElement.dir==='ltr';
+  if(b && (ltr ? e.clientX < r.right-40 : e.clientX > r.left+40)){ e.stopImmediatePropagation(); e.preventDefault(); }
+  else if(b){ b.classList.add('icon-press'); setTimeout(()=>b.classList.remove('icon-press'),200); }   // تەنها هێماکە دەجووڵێت
+},true);
+</script>
+<style id="ltr-english">
+html[dir="ltr"] .langList{left:auto !important;right:0 !important;}
+html[dir="ltr"] #surahAyahPill, html[dir="ltr"] #surahAyahPill *{direction:ltr !important;}
+html[dir="ltr"] div:has(> #fwd1Btn){direction:rtl !important;}
+html[dir="ltr"] #fwd1Btn{direction:ltr !important;}
+html[dir="ltr"] div:has(> #fwd1Btn) > button:not(:nth-child(2)){direction:ltr !important;}
+/* ئینگلیزی: نووسین و هێماکان لە چەپ بۆ ڕاست؛ دەقی قورئان هەر ڕاست بۆ چەپ دەمێنێت */
+html[dir="ltr"] #textPanel{direction:rtl;}
+html[dir="ltr"] .settingsMenu, html[dir="ltr"] .settingsMenu .menuBox, html[dir="ltr"] .settingsMenu .settingsRow{direction:ltr !important;}
+html[dir="ltr"] .settingsMenu button.menuAction, html[dir="ltr"] .settingsMenu label, html[dir="ltr"] .settingsMenu p, html[dir="ltr"] .settingsMenu .settingsRow{text-align:left !important;}
+html[dir="ltr"] .settingsMenu button.menuAction:not(#exportDb):not(#loadMasterBtn):not(#bulkPlus):not(#bulkMinus){justify-content:flex-start !important;}
+html[dir="ltr"] #holdRow{direction:ltr !important;}
+html[dir="ltr"] body #markMoreMenu#markMoreMenu > button{direction:ltr !important;text-align:left !important;}
+html[dir="ltr"] body .settingsMenu #exportDb, html[dir="ltr"] body .settingsMenu #loadMasterBtn{direction:ltr;}
+</style>
 </body>
 </html>
