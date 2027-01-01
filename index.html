@@ -3371,7 +3371,7 @@ async function exportAllSurahs(){
   if(IS_NATIVE){
     let folderPath = null;
     try{ folderPath = await saveDbToAyahFolder(AUTO_DB_NAME, blob); }catch(_){ folderPath = null; }
-    if(folderPath){ appAlert(savedFolderMsg(folderPath)); return; }
+    if(folderPath){ if(window.__miniNote) window.__miniNote('save'); else appAlert(savedFolderMsg(folderPath)); return; }   // بۆکسی بچووک
   }
   await saveBlob(blob, AUTO_DB_NAME);
   if(!IS_NATIVE && window.__miniNote) window.__miniNote('save');
@@ -5977,7 +5977,7 @@ body.dark #holdSpeedList button{color:#eef3f0;}
   const limit=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
   window.__dbChooser=function(){
     const lang=typeof currentLang==='string'?currentLang:'ku', x=T[lang]||T.ku, m=M[lang]||M.ku;
-    document.getElementById('settingsMenu').classList.remove('open');
+    // مینیوەکە دامەخە: داخستنی history.back() دەکات و بۆکسەکە دەستبەجێ دادەخاتەوە (z-index ـی بۆکسەکە لە سەرەوەیە)
     document.getElementById('dbPickOv')?.remove();
     const ov=document.createElement('div'); ov.id='dbPickOv'; ov.dir=document.documentElement.dir||'rtl';
     ov.style.cssText='position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.55);padding:60px 18px 18px;box-sizing:border-box;';
